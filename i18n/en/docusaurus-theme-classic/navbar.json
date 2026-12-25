@@ -1,0 +1,11 @@
+{
+  "item.label.快速开始": {
+    "message": "Quick start"
+  },
+  "item.label.节点部署": {
+    "message": "Run a node"
+  },
+  "item.label.官网": {
+    "message": "Website"
+  }
+}
