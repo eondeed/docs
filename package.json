@@ -1,0 +1,40 @@
+{
+  "name": "eondeed-docs",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "docusaurus start",
+    "start:en": "docusaurus start --locale en",
+    "reference": "node scripts/reference.mjs",
+    "build": "pnpm reference && docusaurus build && node scripts/verify.mjs",
+    "serve": "docusaurus serve",
+    "typecheck": "tsc --noEmit",
+    "write-translations": "docusaurus write-translations --locale en",
+    "clear": "docusaurus clear"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "0.55.3",
+    "@mdx-js/react": "^3.1.0",
+    "clsx": "^2.1.1",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@eondeed/sdk": "https://github.com/eondeed/sdk/releases/download/v0.1.0/eondeed-sdk-0.1.0.tgz",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typedoc": "^0.28.13",
+    "typescript": "~5.9.3"
+  }
+}

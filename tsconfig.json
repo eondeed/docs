@@ -1,0 +1,1 @@
+{"extends":"@docusaurus/tsconfig","compilerOptions":{"types":["node","@docusaurus/module-type-aliases"],"strict":true,"skipLibCheck":true},"include":["src/**/*.tsx","*.ts"]}
