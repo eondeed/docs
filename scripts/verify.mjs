@@ -9,6 +9,12 @@ for (const locale of ['zh','en']) {
     assert(html.includes('25263050046') && html.includes('陶莉'),file+' missing attribution');
     assert(html.includes(base+locale+'/'),file+' missing prefix');
     assert(html.includes(locale==='zh'?'lang="zh-CN"':'lang="en"'),file+' lang');
+    if (slug === 'quickstart' || slug === 'ecosystem') {
+      assert(html.includes('https://www.npmjs.com/package/@eondeed/sdk'), file+' missing npm link');
+    }
+    if (slug === 'quickstart') {
+      assert(html.replace(/<[^>]+>/g, '').includes('npm install @eondeed/sdk'), file+' missing npm command');
+    }
     if (slug) assert(existsSync('i18n/en/docusaurus-plugin-content-docs/current/'+slug+'.md'),slug);
   }
   assert(readdirSync('build/'+locale).some(x=>x.startsWith('search-index') && x.endsWith('.json')),locale+' missing search index');

@@ -7,13 +7,13 @@ EonDeed tracks the issuance, ownership and redemption of warehouse receipts. Sta
 
 ## Read the current height {#query}
 
-Use Node.js 22 or later. Install the [SDK release](https://github.com/eondeed/sdk/releases/tag/v0.1.1) in a new directory.
+Use Node.js 22 or later. Install [@eondeed/sdk](https://www.npmjs.com/package/@eondeed/sdk) from npm in a new directory.
 
 ```bash
 mkdir eondeed-lab
 cd eondeed-lab
 npm init -y
-npm install https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz
+npm install @eondeed/sdk
 ```
 
 Save this as `query.mjs` and run `node query.mjs`.

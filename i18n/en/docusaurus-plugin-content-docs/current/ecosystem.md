@@ -23,7 +23,7 @@ To try EonDeed, issue a test receipt in the desktop wallet and check the holder 
 | Block explorer (`explorer`) | Displays blocks, transactions, accounts, receipts and nodes using data from `rwascan`. | [Live explorer](https://explorer.eondeed.com/) · [Frontend source](https://github.com/eondeed/explorer) |
 | Desktop wallet (`wallet`) | Manages keys locally, registers accounts, signs transactions and verifies receipt packages. | [Download](https://www.eondeed.com/#download) · [Wallet source](https://github.com/eondeed/wallet) |
 | Shared UI (`web-kit`) | Provides components, formatting helpers and English and Chinese text. | [Component source](https://github.com/eondeed/web-kit) |
-| TypeScript SDK (`sdk`) | Queries the chain, signs transactions and submits them through `@eondeed/sdk`. | [SDK source](https://github.com/eondeed/sdk) · [Releases](https://github.com/eondeed/sdk/releases) |
+| TypeScript SDK (`sdk`) | Queries the chain, signs transactions and submits them through `@eondeed/sdk`. | [SDK source](https://github.com/eondeed/sdk) · [npm](https://www.npmjs.com/package/@eondeed/sdk) · [Releases](https://github.com/eondeed/sdk/releases) |
 | Testnet simulator (`simulator`) | Demonstrates receipt transfers using fictional goods. | [Find receipts labeled “Simulation”](https://explorer.eondeed.com/assets) |
 | Chain and backend (`eondeed`) | Includes the `rwad` node, `rwa` command-line wallet, `rwascan` query service, `rwafaucet` faucet and `rwabench` benchmarks. | [Chain source](https://github.com/eondeed/eondeed) |
 | Developer documentation (`docs`) | Maintains bilingual tutorials, API guides and the type reference. | [Documentation source](https://github.com/eondeed/docs) |

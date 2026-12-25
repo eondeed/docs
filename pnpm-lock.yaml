@@ -43,8 +43,8 @@ importers:
         specifier: 3.10.2
         version: 3.10.2(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(html-minifier-terser@7.2.0)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@eondeed/sdk':
-        specifier: https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz
-        version: https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz
+        specifier: 0.1.1
+        version: 0.1.1
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.8
@@ -1266,9 +1266,8 @@ packages:
   '@emnapi/wasi-threads@1.2.3':
     resolution: {integrity: sha512-ELEBe8PsLvvJ6QMr0zLt8ffvOHW/dc1m3CEzNMg7aJUv3bMaoDtw2TXyDAwkYBuroxxuHEwhRTLJSe5sya547g==}
 
-  '@eondeed/sdk@https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz':
-    resolution: {integrity: sha512-R6ZWPGOx/BchhCpFn/W3kRh43Hu0imIrck5mUoWEKDcgQy76fLcFZm8cpGwrs14bLCgRn2R95EWpBKXwNR+ueg==, tarball: https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz}
-    version: 0.1.1
+  '@eondeed/sdk@0.1.1':
+    resolution: {integrity: sha512-R6ZWPGOx/BchhCpFn/W3kRh43Hu0imIrck5mUoWEKDcgQy76fLcFZm8cpGwrs14bLCgRn2R95EWpBKXwNR+ueg==}
     engines: {node: '>=22'}
 
   '@gerrit0/mini-shiki@3.23.0':
@@ -7682,7 +7681,7 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@eondeed/sdk@https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz':
+  '@eondeed/sdk@0.1.1':
     dependencies:
       '@noble/hashes': 2.5.1
       '@noble/post-quantum': 0.8.1

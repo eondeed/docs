@@ -2,7 +2,7 @@
 
 **复旦大学 · 分布式系统（SOFT620028） · 学号 25263050046 · 姓名 陶莉**
 
-[English](README.md) · [开发者中心](https://docs.eondeed.com/zh/) · [官网](https://www.eondeed.com/) · [TypeScript SDK](https://github.com/eondeed/sdk)
+[English](README.md) · [开发者中心](https://docs.eondeed.com/zh/) · [官网](https://www.eondeed.com/) · [TypeScript SDK](https://github.com/eondeed/sdk) · [npm](https://www.npmjs.com/package/@eondeed/sdk)
 
 [![文档构建](https://github.com/eondeed/docs/actions/workflows/pages.yml/badge.svg)](https://github.com/eondeed/docs/actions/workflows/pages.yml)
 [![Docusaurus](https://img.shields.io/badge/Docusaurus-3.10.2-24684b)](https://docusaurus.io/)

@@ -2,7 +2,7 @@
 
 **Fudan University · Distributed Systems (SOFT620028) · Student ID 25263050046 · Name 陶莉**
 
-[简体中文](README.zh-CN.md) · [Developer center](https://docs.eondeed.com/en/) · [Website](https://www.eondeed.com/) · [TypeScript SDK](https://github.com/eondeed/sdk)
+[简体中文](README.zh-CN.md) · [Developer center](https://docs.eondeed.com/en/) · [Website](https://www.eondeed.com/) · [TypeScript SDK](https://github.com/eondeed/sdk) · [npm](https://www.npmjs.com/package/@eondeed/sdk)
 
 [![Documentation](https://github.com/eondeed/docs/actions/workflows/pages.yml/badge.svg)](https://github.com/eondeed/docs/actions/workflows/pages.yml)
 [![Docusaurus](https://img.shields.io/badge/Docusaurus-3.10.2-24684b)](https://docusaurus.io/)
