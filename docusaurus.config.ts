@@ -30,10 +30,10 @@ const config: Config = {
     navbar:{
       logo:{alt:'EonDeed',src:'img/logo.svg',srcDark:'img/logo-dark.svg'},
       items:[
-        {type:'doc',docId:'quickstart',label:'快速开始',position:'left'},
-        {type:'doc',docId:'sdk',label:'SDK',position:'left'},
-        {type:'doc',docId:'http',label:'API',position:'left'},
-        {type:'doc',docId:'nodes',label:'节点部署',position:'left'},
+        {to:'/quickstart/',label:'快速开始',position:'left'},
+        {to:'/sdk/',activeBaseRegex:'/(sdk|receipts)/?$',label:'SDK',position:'left'},
+        {to:'/http/',activeBaseRegex:'/(http|rpc|reference)/?$',label:'API',position:'left'},
+        {to:'/nodes/',label:'节点部署',position:'left'},
         {href:'https://www.eondeed.com',label:'官网',position:'right'},
         {href:'https://github.com/eondeed/docs',label:'GitHub',position:'right'},
         {type:'localeDropdown',position:'right'},

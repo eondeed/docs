@@ -7,13 +7,13 @@ slug: /quickstart
 
 ## 查询当前高度 {#query}
 
-准备 Node.js 22 或以上版本。在新目录中用 npm 安装 [SDK 发布包](https://github.com/eondeed/sdk/releases/tag/v0.1.0)。
+准备 Node.js 22 或以上版本。在新目录中用 npm 安装 [SDK 发布包](https://github.com/eondeed/sdk/releases/tag/v0.1.1)。
 
 ```bash
 mkdir eondeed-lab
 cd eondeed-lab
 npm init -y
-npm install https://github.com/eondeed/sdk/releases/download/v0.1.0/eondeed-sdk-0.1.0.tgz
+npm install https://github.com/eondeed/sdk/releases/download/v0.1.1/eondeed-sdk-0.1.1.tgz
 ```
 
 把下面的代码保存为 `query.mjs`，执行 `node query.mjs`。

@@ -3,7 +3,7 @@ title: TypeScript 类型
 slug: /reference
 ---
 
-TypeDoc 生成的公开接口，来源为 `@eondeed/sdk@0.1.0`.
+TypeDoc 生成的公开接口，来源为 `@eondeed/sdk@0.1.1`。
 
 用法见 [SDK 教程](./sdk.md)、[HTTP 接口](./http.md)和 [JSON-RPC](./rpc.md)。
 
