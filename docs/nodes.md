@@ -8,6 +8,8 @@ description: 在一台机器上启动验证者和跟随节点，对比同一高�
 
 只想用 SDK 连接现有测试网，可以直接看[快速开始](./quickstart.md)。已有目标网络的接入资料，请先看[接入已有网络](#existing-network)。
 
+本教程依据[公开链源码 9a7ff1b](https://github.com/eondeed/eondeed/tree/9a7ff1b)。下方浅克隆取得默认分支最新版本，记下实际提交，再核对 `go.mod` 指定的工具链以及 `rwad` 的命令参数。演示网运行版本需另行核实。
+
 ## 准备环境 {#prerequisites}
 
 使用 macOS 或 Linux，准备 Bash、Git、Go 1.27.5、curl 和 jq。这里从[恒契链公开源码](https://github.com/eondeed/eondeed)编译节点 `rwad` 和命令行钱包 `rwa`。本机需要三个空闲的 TCP 端口。
@@ -26,6 +28,7 @@ umask 077
 LAB=$(mktemp -d "${TMPDIR:-/tmp}/eondeed.XXXXXXXX")
 printf 'Lab: %s\n' "$LAB"
 git clone --depth 1 https://github.com/eondeed/eondeed.git "$LAB/src"
+git -C "$LAB/src" rev-parse HEAD
 (cd "$LAB/src" && go build -mod=readonly -o "$LAB/bin/" ./cmd/rwad ./cmd/rwa)
 export PATH="$LAB/bin:$PATH"
 export RWA_HOME="$LAB/wallet"
@@ -90,6 +93,8 @@ PEER="/ip4/127.0.0.1/tcp/28656/p2p/$VID"
 ```
 
 实验中只有一个验证者，它停机后就不会再出块。若需要多验证者网络，创建新链时给 `--operators` 传入用逗号分隔的不同账户地址，同机启动时给每个节点分配独立的端口。确认区块需要超过三分之二的投票权。
+
+操作账户接收奖励。`validator_key.json` 用于共识签名，验证权来自创世验证者集合。`node_key.json` 标识网络对端。新建 P2P 身份不会获得投票权。若要观察本地节点、搭建查询服务或验证四节点故障场景，在执行下文清理步骤前参阅[运维指南](./operations.md#local)。
 
 ## 运行跟随节点 {#follower}
 
@@ -184,15 +189,19 @@ trap - EXIT
 printf 'Lab: %s\n' "$LAB"
 ```
 
+停止后若要从创世重新执行历史，保留实验目录和终端，继续[重放检查](./recovery.md#replay)。若另开会话，需要重新设置 `LAB`、`FOLLOWER` 和 `PATH`。
+
 ## 接入已有网络 {#existing-network}
 
-线上测试网尚未公布 P2P 入口。接入其他网络前，先向运营方确认接入许可、兼容的节点版本、可信的 `genesis.json`、链 ID、创世哈希，以及以 `/p2p/节点ID` 结尾的可达对端地址。还需要一个可信 RPC 地址来比对区块。
+现有接入资料中没有可核实的线上测试网 P2P 入口。接入其他网络前，先向运营方确认接入许可、兼容的节点版本、可信的 `genesis.json`、链 ID、创世哈希，以及以 `/p2p/节点ID` 结尾的可达对端地址。还需要一个可信 RPC 地址来比对区块。
 
 1. 使用匹配版本的 `rwad` 和 `rwa`。按[准备环境](#prerequisites)设置独立目录，跳过本地验证者的启动步骤。保留高度查询函数和退出清理函数。
 2. 将运营方提供的创世文件放入空的跟随节点目录。按[运行跟随节点](#follower)准备全新的本地身份。若使用临时 `testnet` 生成身份，先执行创建 `OP` 的命令。
 3. 将 `PEER` 设为运营方提供的 P2P 地址，`V` 设为用于核对的 RPC 地址，`F` 仍指向本机。启动跟随节点，并把本机查询结果与运营方公布的链 ID、创世哈希和已确认区块逐项比对。同步历史较长的链时，请按实际进度延长等待时间。
 
 只有 RPC 地址时，可使用 SDK 查询和发送交易。同步区块还需要 P2P 连接。验证者集合在创世时固定，启动跟随节点不会获得投票权。
+
+旧节点在 `chain_params` 中可能省略创世哈希。遇到这种情况，上方 `chain_info` 检查将失败，应先按[网络说明](./networks.md#identity)改用 `chain_status` 核对两端标识，不能跳过核对继续同步。
 
 ## 常见问题 {#troubleshooting}
 

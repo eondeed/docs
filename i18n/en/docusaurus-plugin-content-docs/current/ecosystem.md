@@ -28,8 +28,21 @@ To try EonDeed, issue a test receipt in the desktop wallet and check the holder 
 | Chain and backend (`eondeed`) | Includes the `rwad` node, `rwa` command-line wallet, `rwascan` query service, `rwafaucet` faucet and `rwabench` benchmarks. | [Chain source](https://github.com/eondeed/eondeed) |
 | Developer documentation (`docs`) | Maintains bilingual tutorials, API guides and the type reference. | [Documentation source](https://github.com/eondeed/docs) |
 
+## Check rules and tool versions {#versions}
+
+| Reviewer | Start with | Record |
+|---|---|---|
+| Node developer | [Protocol specification v1.1 in Chinese](https://github.com/eondeed/eondeed/blob/9a7ff1b/docs/02-%E5%8D%8F%E8%AE%AE%E8%A7%84%E6%A0%BC-v1.1.md), [node source](https://github.com/eondeed/eondeed/tree/9a7ff1b) and its tests | Source commit, genesis parameters and actual running build. |
+| App developer | The published SDK declarations feed the [type reference](./reference.md). See [query service](./http.md) and [node RPC](./rpc.md) for raw responses. | This site targets `@eondeed/sdk@0.1.1`. Record gateway and service builds separately and inspect optional fields. |
+| Wallet user | [Desktop wallet and CLI](./wallet-cli.md) manage accounts, receipts and packages locally. | Record installer version and CLI source revision. Keep separate backups. |
+| Institution or auditor | [Institutional reconciliation](./institutions.md) covers business records. [Historical auditing](./audit.md) covers authorization and state proofs. | Record network, cutoff height, trusted root source, verification tool and date. |
+
+For discrepancies, identify the [version and network](./networks.md#versions). Service maintainers own wire fields, the SDK package owns its public declarations, and the documentation repository owns tutorials and translations. Report redacted requests and responses with versions and minimal reproduction steps.
+
 ## Read simulation records {#simulation}
 
 Open a receipt labeled **Simulation** in the [receipt list](https://explorer.eondeed.com/assets). Follow its issuance, transfer and redemption in chronological order. Each confirmed transaction has a testnet transaction ID and a block height. The simulator uses fictional goods and the explorer stores the summary off-chain.
 
 Use the on-chain record to check the holder or redemption status. To verify the original document and attachments, obtain an [encrypted package](./receipts.md) that your account can open. The simulation summary alone cannot establish what the original document contained.
+
+[HTTP simulation labels](./http.md#simulation) can change with the service’s account list. Labels, summaries and ledger commitments have distinct sources. An unmarked test receipt provides no evidence of physical inventory either.

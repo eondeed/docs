@@ -13,8 +13,20 @@ if (process.argv[2] === "init") {
     console.log(name, account.address);
   }
 } else if (process.argv[2] === "run") {
-  const chain = connect("https://rpc.eondeed.com", { chainId: "eondeed-testnet-1" });
-  const { chain_id } = await chain.info();
+  const saved = await load("network.json").catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+  const expected = process.env.EONDEED_GENESIS ?? saved?.genesis_hash;
+  const chain = connect("https://rpc.eondeed.com", {
+    chainId: "eondeed-testnet-1", genesisHash: expected
+  });
+  const { chain_id, genesis_hash } = await chain.info();
+  if (!/^[0-9a-f]{96}$/i.test(genesis_hash)) throw new Error("Missing network fingerprint");
+  if (saved && (saved.chain_id !== chain_id || saved.genesis_hash !== genesis_hash)) {
+    throw new Error("Network changed. Do not resend.");
+  }
+  if (!saved) await save("network.json", { chain_id, genesis_hash });
   const issuer = await decryptKeyfile(await load("issuer.key.json"), password);
   const buyer = await decryptKeyfile(await load("buyer.key.json"), password);
   const { balance } = await chain.node.account(issuer.address);
@@ -29,7 +41,7 @@ if (process.argv[2] === "init") {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
       const { tx, pkg } = await prepare();
-      record = { raw: tx.raw, pkg };
+      record = { raw: tx.raw, txid: tx.txid, pkg };
       await save(file, record);
     }
     const receipt = await chain.send(record.raw);
@@ -48,8 +60,21 @@ if (process.argv[2] === "init") {
     files: [{ name: "inspection.txt", data: new TextEncoder().encode("Demo inspection") }],
   }));
   const assetId = pkg.asset_id;
-  const shared = await chain.grantPackage(issuer, pkg, buyer.address);
-  const { document } = await chain.openPackage(buyer, shared);
+  const sharedFile = "buyer.package.json";
+  try {
+    await load(sharedFile);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    await save(sharedFile, await chain.grantPackage(issuer, pkg, buyer.address));
+  }
+  const shared = await load(sharedFile);
+  if (shared.asset_id !== assetId) throw new Error("Wrong receipt package");
+  const { document, files } = await chain.openPackage(buyer, shared);
+  if (document.number !== "WR-001" || document.weight_kg !== 25000 ||
+      document.goods !== "Copper" || files[0]?.name !== "inspection.txt" ||
+      new TextDecoder().decode(files[0].data) !== "Demo inspection") {
+    throw new Error("Unexpected receipt contents");
+  }
   console.log(assetId, document.number);
   await submit("transfer", async () => ({
     tx: await chain.signTransfer(issuer, { assetId, to: buyer.address }),

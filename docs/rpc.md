@@ -39,6 +39,8 @@ if (status.height > 0) {
 }
 ```
 
+**节点版本差异。** [公开实现 9a7ff1b](https://github.com/eondeed/eondeed/tree/9a7ff1b/internal/rpc) 的 `chain_params` 含创世哈希。旧节点可能省略该字段。SDK 0.1.1 的 `node.params()` 会再取 `chain_status`。独立客户端须自行[核对网络](./networks.md#identity)。`block_get.commit` 是当前区块确认信息的摘要，`last_commit_bytes` 是块中上一块证书的字节数。
+
 ## 账户与状态证明 {#accounts}
 
 | 方法与参数 | SDK 调用示例 | 返回值 |
@@ -89,6 +91,8 @@ if (id) {
 }
 ```
 
+例如查询 `WR-001` 的三步历史，`from=0, limit=2` 应返回版本 0 和 1。再给 `from=2` 取得版本 2。列出买方持仓时，若第一页最后一个资产 ID 是 A，则 `after=A` 从严格大于 A 的第一个 ID 开始。分页中途发生转让时，应按具体资产和高度重新核对。
+
 ## 提交与查询交易 {#transactions}
 
 | 方法与参数 | SDK 调用示例 | 返回值 |
@@ -123,6 +127,29 @@ console.log(consensus.height, consensus.step, consensus.validator);
 console.log(network.peers.filter(p => p.connected).length, metrics.uptime_ms);
 ```
 
+## 14 个原始请求 {#wire}
+
+以下每行是一份独立的 POST 请求体。只发送需要的一行，逐次使用不同的 `id`。把 `ADDRESS` 换成已登记的 96 位地址，`ASSET`、`TXID` 换成同一网络的资产和交易 ID。高度 1 用来示范早期查询。`tx_submit` **会发交易**，仅在演练需要时将 `SIGNED_HEX` 替换为完整签名原文。
+
+```text
+{"jsonrpc":"2.0","id":1,"method":"chain_status"}
+{"jsonrpc":"2.0","id":2,"method":"chain_params"}
+{"jsonrpc":"2.0","id":3,"method":"block_get","params":{"height":1,"raw":false}}
+{"jsonrpc":"2.0","id":4,"method":"account_get","params":{"address":"ADDRESS"}}
+{"jsonrpc":"2.0","id":5,"method":"account_keys","params":{"address":"ADDRESS"}}
+{"jsonrpc":"2.0","id":6,"method":"state_proof","params":{"asset_id":"ASSET","height":1}}
+{"jsonrpc":"2.0","id":7,"method":"asset_get","params":{"id":"ASSET"}}
+{"jsonrpc":"2.0","id":8,"method":"asset_list","params":{"holder":"ADDRESS","limit":10}}
+{"jsonrpc":"2.0","id":9,"method":"asset_history","params":{"id":"ASSET","from":0,"limit":2}}
+{"jsonrpc":"2.0","id":10,"method":"tx_submit","params":{"tx":"SIGNED_HEX"}}
+{"jsonrpc":"2.0","id":11,"method":"tx_get","params":{"txid":"TXID","raw":true}}
+{"jsonrpc":"2.0","id":12,"method":"consensus_state"}
+{"jsonrpc":"2.0","id":13,"method":"net_info"}
+{"jsonrpc":"2.0","id":14,"method":"node_metrics"}
+```
+
+`account_keys` 的原始字段为 `mldsa44`、`slhdsa_sha2_128s`、`mlkem768`，均为十六进制字符串。SDK 转为字节数组并校对地址。`tx_get` 的 `txid` 标识交易正文，`wid` 包含签名。`inclusion_proof` 配合块内位置和交易根使用，单笔交易的证明路径可为空。见[历史核验](./audit.md)。
+
 ## 错误处理 {#errors}
 
 ```json
@@ -143,3 +170,18 @@ console.log(network.peers.filter(p => p.connected).length, metrics.uptime_ms);
 节点可能用 HTTP 405 拒绝非 POST 请求，用 413 拒绝超出大小限制的请求。SDK 的 `NodeError.rpcCode` 保存节点返回的数字错误码。连接失败或响应无法解析时检查 `EonDeedError.code` 中的 `network`。
 
 `tx_get` 的 `-32001` 可能附带 `error.data.dropped`、`kind` 和 `final`。SDK 将它们映射到 `NodeError.dropped`。单次查不到交易不足以判定它不会生效。使用 `chain.send` 时根据 `TxError.canReplace` 决定能否重新签名。详见 [TypeScript 参考](./reference.md)。
+
+## 交易何时有定论 {#finality}
+
+以原始请求 10 和 11 为例。首次收单可能只返回 `{"jsonrpc":"2.0","id":10,"result":{"txid":"TXID"}}`。这时按待确认处理，改用请求 11 查同一个 ID。`confirmed` 时保留高度、区块 ID 和块内位置。不要只凭 HTTP 200、一次 `pending` 或浏览器暂时查不到就触发交货。
+
+若返回 `-32001`，先看有无 `data.dropped`。它是节点记录的移出原因，重启后可能消失。下表中的 `final` 指**原交易确定不能再上链**。只认布尔值 `true`，缺省按未定处理。
+
+| `data.kind` | `final` | 含义与下一步 |
+|---|---|---|
+| `failed` | 缺省或 `false` | 本节点执行不通过或余额不足。查账户与上游交易，其他节点仍可能保留。 |
+| `evicted` | 缺省或 `false` | 被挤出本地交易池。退避后查原 ID，必要时重发同一原文。 |
+| `replaced` | `true` | 已有另一笔交易用掉同一序号。先对账实际成交的交易，避免重复付款。 |
+| `obsolete` | `true` | 仓单状态已经变化。重新确认持有人、版本和操作授权。 |
+
+SDK 将上述字段放入 `NodeError.dropped`。`chain.send` 或 `chain.wait` 抛出 `TxError` 时，看 `canReplace`。只有它为真且业务目的仍未完成，才考虑另签。限流、无响应、答复 ID 不符或缺少移出详情时，先查原 ID。校对网络后，如需重发，使用原文。见 [SDK 重启示例](./sdk.md#resume)。

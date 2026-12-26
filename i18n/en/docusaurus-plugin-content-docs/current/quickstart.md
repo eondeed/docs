@@ -13,7 +13,8 @@ Use Node.js 22 or later. Install [@eondeed/sdk](https://www.npmjs.com/package/@e
 mkdir eondeed-lab
 cd eondeed-lab
 npm init -y
-npm install @eondeed/sdk
+npm install @eondeed/sdk@0.1.1 --save-exact
+npm ls @eondeed/sdk
 ```
 
 Save this as `query.mjs` and run `node query.mjs`.
@@ -28,6 +29,10 @@ console.log({ chain_id, height, indexed, transactions: totals.txs });
 
 Look for `eondeed-testnet-1` in `chain_id`. Compare the height with the [block explorer](https://explorer.eondeed.com/). The node reports its latest block in `height`. The explorer has processed blocks through `indexed`. New records may be missing while the index catches up.
 
+The installed version should be `@eondeed/sdk@0.1.1`. A successful query prints four fields. `transactions` counts indexed transactions. For example, if `height` is 105 and `indexed` is 103, allow the last two blocks to catch up. You can still ask the node for a transaction by ID.
+
+Check the [network and genesis hash](./networks.md#identity) before submitting transactions. A read-only session can end here.
+
 ## Try the desktop wallet {#wallet}
 
 1. [Download the wallet](https://www.eondeed.com/#download), create a test account and back up the encrypted key file and passphrase.
@@ -36,6 +41,8 @@ Look for `eondeed-testnet-1` in `chain_id`. Compare the height with the [block e
 4. Issue a receipt to yourself with fictional data. Keep a separate copy of the document package and look up the receipt ID in the explorer.
 
 Test coins have no monetary value. Avoid real customer data. The faucet only needs your address. Never paste a private key or passphrase.
+
+After registration, the account query should show `registered: true`. To transfer a test receipt to another account, first share its package using the [wallet and CLI guide](./wallet-cli.md#issue).
 
 ## Choose an interface {#endpoints}
 

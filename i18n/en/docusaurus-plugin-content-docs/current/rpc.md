@@ -39,6 +39,8 @@ if (status.height > 0) {
 }
 ```
 
+**Version differences.** In [public source 9a7ff1b](https://github.com/eondeed/eondeed/tree/9a7ff1b/internal/rpc), `chain_params` includes the genesis hash. Older nodes can omit it. SDK 0.1.1’s `node.params()` then calls `chain_status`. Custom clients should [verify network identity](./networks.md#identity). The `commit` field in `block_get` summarizes confirmation of this block. `last_commit_bytes` measures the previous block’s certificate in this block.
+
 ## Accounts and state proofs {#accounts}
 
 | Method and parameters | SDK example | Response |
@@ -89,6 +91,8 @@ if (id) {
 }
 ```
 
+For `WR-001`, `from=0, limit=2` returns versions 0 and 1. Use `from=2` for version 2. For buyer holdings, if page one ends with asset ID A, `after=A` starts strictly beyond A. If transfers occur between pages, verify the relevant assets again at the chosen height.
+
 ## Submit and retrieve transactions {#transactions}
 
 | Method and parameters | SDK example | Response |
@@ -123,6 +127,29 @@ console.log(consensus.height, consensus.step, consensus.validator);
 console.log(network.peers.filter(p => p.connected).length, metrics.uptime_ms);
 ```
 
+## All 14 raw requests {#wire}
+
+Each line below is a separate POST body. Send only the line you need and use a fresh `id` each time. Replace `ADDRESS` with a registered 96-character address, `ASSET` and `TXID` with identifiers from the same network. Height 1 illustrates an early lookup. **`tx_submit` broadcasts a transaction.** Replace `SIGNED_HEX` with signed transaction bytes in hex only when ready to submit.
+
+```text
+{"jsonrpc":"2.0","id":1,"method":"chain_status"}
+{"jsonrpc":"2.0","id":2,"method":"chain_params"}
+{"jsonrpc":"2.0","id":3,"method":"block_get","params":{"height":1,"raw":false}}
+{"jsonrpc":"2.0","id":4,"method":"account_get","params":{"address":"ADDRESS"}}
+{"jsonrpc":"2.0","id":5,"method":"account_keys","params":{"address":"ADDRESS"}}
+{"jsonrpc":"2.0","id":6,"method":"state_proof","params":{"asset_id":"ASSET","height":1}}
+{"jsonrpc":"2.0","id":7,"method":"asset_get","params":{"id":"ASSET"}}
+{"jsonrpc":"2.0","id":8,"method":"asset_list","params":{"holder":"ADDRESS","limit":10}}
+{"jsonrpc":"2.0","id":9,"method":"asset_history","params":{"id":"ASSET","from":0,"limit":2}}
+{"jsonrpc":"2.0","id":10,"method":"tx_submit","params":{"tx":"SIGNED_HEX"}}
+{"jsonrpc":"2.0","id":11,"method":"tx_get","params":{"txid":"TXID","raw":true}}
+{"jsonrpc":"2.0","id":12,"method":"consensus_state"}
+{"jsonrpc":"2.0","id":13,"method":"net_info"}
+{"jsonrpc":"2.0","id":14,"method":"node_metrics"}
+```
+
+Raw `account_keys` fields are `mldsa44`, `slhdsa_sha2_128s` and `mlkem768` in hex. The SDK converts them to byte arrays and checks the address. In `tx_get`, `txid` identifies the transaction body and `wid` includes the signatures. Use `inclusion_proof` with the transaction position and transaction root. A single-transaction block can have an empty path. See [historical verification](./audit.md).
+
 ## Errors {#errors}
 
 ```json
@@ -143,3 +170,18 @@ console.log(network.peers.filter(p => p.connected).length, metrics.uptime_ms);
 A node may reject non-POST requests with HTTP 405 and oversized requests with 413. The SDK exposes numeric error codes through `NodeError.rpcCode`. For connectivity failures or unreadable responses check for `network` in `EonDeedError.code`.
 
 A `tx_get` error with code `-32001` may include `error.data.dropped`, `kind` and `final`. The SDK exposes these as `NodeError.dropped`. A single failed lookup cannot rule out later confirmation. With `chain.send`, check `TxError.canReplace` before signing a replacement. See the [TypeScript reference](./reference.md).
+
+## When an outcome is final {#finality}
+
+Consider requests 10 and 11. First acceptance can return just `{"jsonrpc":"2.0","id":10,"result":{"txid":"TXID"}}`. Treat this as pending and look up the same ID with request 11. On `confirmed`, retain the height, block ID and transaction position. HTTP 200, a pending response or a missing explorer record cannot authorize delivery.
+
+On `-32001`, inspect `data.dropped`. This is the node’s local explanation for removal and can disappear after restart. Here `final` means **the original transaction can no longer be included**. Only boolean `true` establishes this. Treat an absent field as unresolved.
+
+| `data.kind` | `final` | Meaning and next action |
+|---|---|---|
+| `failed` | absent or `false` | Local execution or funds check failed. Check the account and preceding transactions. Other nodes may retain it. |
+| `evicted` | absent or `false` | Evicted locally. Back off and query the original ID. Resubmit identical bytes if needed. |
+| `replaced` | `true` | A different transaction consumed the nonce. Reconcile the actual transaction to prevent double payment. |
+| `obsolete` | `true` | Receipt state changed. Recheck the holder, version and authorization. |
+
+The SDK maps these fields to `NodeError.dropped`. If `chain.send` or `chain.wait` throws `TxError`, inspect `canReplace`. Consider signing again only when true and the business request is still outstanding. After rate limiting, silence, a wrong reply ID or missing removal details, look up the original ID first. Check the network before resending identical bytes. See [SDK restart handling](./sdk.md#resume).

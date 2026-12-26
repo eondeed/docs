@@ -63,7 +63,7 @@ Addresses and full block, transaction and receipt IDs are 96 hexadecimal charact
 | `/assets/{id}` | `api.asset(id, height)` | Receipt ID and optional height. Returns `holder`, `version`, `status`, `commitment`, `indexed` and the history in `steps`. |
 | `/assets/{id}/proof` | `api.assetProof(id, height)` | Receipt ID and optional height. Returns `proof`, `exists` and `verified` for the receipt. |
 
-Use `active` or `redeemed` for `status`, and `single` or `dual` for `tier`. Height defaults to the tip. When requesting a historical receipt, `steps` still comes from the current index and may include later transactions. Malformed addresses, IDs or heights return 400. Receipt detail returns 404 if the receipt did not exist at the requested height.
+Use `active` or `redeemed` for `status`, and `single` or `dual` for `tier`. Height defaults to the tip. In [public query service source 9a7ff1b](https://github.com/eondeed/eondeed/blob/9a7ff1b/internal/scan/api.go), historical `steps` and the last update stop at the requested height. Older services may include later steps. Malformed addresses, IDs or heights return 400. Receipt detail returns 404 if the receipt did not exist at the requested height.
 
 Both proof endpoints use `exists` to indicate whether the record exists at that height. The `verified` flag reports whether the service checked the proof against the returned state root. A valid proof can establish absence. For independent verification, obtain the state root from a trusted block header at the same height.
 
@@ -107,6 +107,53 @@ console.log(nodes.items.filter(n => n.ok).length, hit.kind, hit.ref);
 console.log((recent.items ?? []).map(b => b.height));
 ```
 
+## Check three historical snapshots {#snapshots}
+
+The meaning of `indexed` depends on the endpoint. Inspect the actual response. The SDK 0.1.1 `AccountDetail` type omits the account’s `indexed` field. Verify the deployment version separately.
+
+| Response | Type | Interpretation |
+|---|---|---|
+| `/summary` | integer | Highest indexed block. `height` is the node height. |
+| `/accounts/{addr}` | boolean, version dependent | Balance and confirmed nonce come from the node. Treat `held`, `issued` and `tx_count` as counts at that height only on `indexed: true`. A missing or false value means synchronization is unverified. |
+| `/assets/{id}` | boolean | Whether the index can supply the history for this version. A mismatch leaves `steps` empty and may yield zero times and update heights. |
+| `/blocks/{ref}` | boolean | Whether matching transaction summaries are available for the block. |
+
+In the [SDK demo directory](./sdk.md#accounts), save this as `snapshots.mjs` and run `node snapshots.mjs`. The program uses the actual confirmation height of each transaction. This demo waits for each step, so all three have distinct heights.
+
+```js
+import { readFile } from "node:fs/promises";
+import { createHttpApi, decodeTx } from "@eondeed/sdk";
+const read = async n => JSON.parse(await readFile(n + ".json", "utf8"));
+const api = createHttpApi(process.env.EONDEED_API ?? "https://api.eondeed.com");
+const network = await read("network");
+const summary = await api.summary();
+if (!network.genesis_hash || summary.chain_id !== network.chain_id ||
+    summary.genesis_hash !== network.genesis_hash) throw new Error("Check network");
+const { pkg } = await read("issue");
+for (const [v, name] of ["issue", "transfer", "redeem"].entries()) {
+  const { raw } = await read(name);
+  const tx = await api.tx(decodeTx(raw).txid);
+  if (tx.status !== "confirmed" || tx.height === undefined) throw new Error("Wait for confirmation");
+  const a = await api.asset(pkg.asset_id, tx.height);
+  if (a.indexed !== true) {
+    console.log(name, "History unavailable", tx.height);
+    continue;
+  }
+  if (a.height !== tx.height || a.updated_height !== tx.height || a.version !== v ||
+      a.steps.length !== v + 1 || a.steps.at(-1)?.txid !== tx.txid ||
+      a.steps.some(s => s.height > tx.height)) throw new Error("Check service version or index");
+  console.log(name, a.height, a.steps.length, a.status);
+}
+```
+
+A matching index yields `1 active`, `2 active` and `3 redeemed`. If history is unavailable, recheck the height via [RPC](./rpc.md#assets) and retry when indexing catches up. If later steps persist, retain the response, network identity and build information and stop using that history. In the public source root, run `go test ./internal/scan -run '^(TestAssetAtHeight|TestAssetWhenIndexBehind)$'` for regression checks.
+
+## Simulation markers {#simulation}
+
+A service configured with simulator data can return `simulation: true`. It marks accounts by list membership, transactions by sender and receipts by designated issuer. Receipt details may include `simulation_summary` with `source`, `name`, `spec`, `quantity` and `unit`. A missing summary can leave just the marker. Both may be absent when disabled. Handle missing fields.
+
+The service reads summaries off-chain. An absent marker cannot establish actual inventory. A summary cannot replace [document verification](./audit.md#collect).
+
 ## Subscribe to blocks {#stream}
 
 `GET /stream` takes no parameters and returns `text/event-stream`. The SDK’s `api.subscribe(handlers)` requires `EventSource` and returns an unsubscribe function. Save this standalone example as `events.mjs`. On Node.js 22 builds that support the experimental flag, run `node --experimental-eventsource events.mjs`.
@@ -132,6 +179,8 @@ setTimeout(stop, 30_000);
 | `reset` | The raw event contains `chain_id` and `epoch`. When the SDK calls `onReset()`, discard old cursors and reload data. |
 
 A heartbeat comment arrives every 15 seconds. Connection errors trigger `onStatus(false)`. Events can be lost, so check the indexed height and fetch any missing data after reconnecting.
+
+For example, suppose the last processed height was 100 and `indexed` is 103 on reconnect. Verify network identity and block 100’s ID, then fetch 101, 102 and 103 in order. Deduplicate by block ID. Save progress after processing each block. On `reset`, a changed block ID or a falling indexed height, pause consumption, discard cursors and use the [reset checks](./recovery.md#reset) to choose a restart point.
 
 ## Errors {#errors}
 

@@ -63,7 +63,7 @@ if (first.items.length) {
 | `/assets/{id}` | `api.asset(id, height)` | 仓单 ID 和可选高度。返回 `holder`、`version`、`status`、`commitment`、`indexed` 和流转记录 `steps`。 |
 | `/assets/{id}/proof` | `api.assetProof(id, height)` | 仓单 ID 和可选高度。返回仓单的 `proof`、`exists` 和 `verified`。 |
 
-`status` 可用 `active`、`redeemed`，`tier` 可用 `single`、`dual`。省略高度时读取链头。按历史高度读取仓单时，`steps` 仍来自当前索引，可能包含之后的交易。无效的地址、ID 或高度格式返回 400，目标高度没有该仓单时详情返回 404。
+`status` 可用 `active`、`redeemed`，`tier` 可用 `single`、`dual`。省略高度时读取链头。在[公开查询服务源码 9a7ff1b](https://github.com/eondeed/eondeed/blob/9a7ff1b/internal/scan/api.go) 中，历史 `steps` 和最近变更只统计到查询高度。较早的服务可能混入后续步骤。无效的地址、ID 或高度格式返回 400，目标高度没有该仓单时详情返回 404。
 
 两种证明接口都用 `exists` 表示该高度有无记录，用 `verified` 表示服务端检查证明是否与返回的状态根相符。即使记录不存在，也可能获得有效证明。需要独立核验时，请从可信区块头获取同高度状态根。
 
@@ -107,6 +107,53 @@ console.log(nodes.items.filter(n => n.ok).length, hit.kind, hit.ref);
 console.log((recent.items ?? []).map(b => b.height));
 ```
 
+## 核对三次历史快照 {#snapshots}
+
+`indexed` 在不同接口含义不同。请直接检查实际响应。SDK 0.1.1 的 `AccountDetail` 类型未声明账户的 `indexed` 字段。线上服务构建版本需另行确认。
+
+| 所在响应 | 类型 | 解释 |
+|---|---|---|
+| `/summary` | 整数 | 索引处理到的区块高度。`height` 是节点高度。 |
+| `/accounts/{addr}` | 布尔值，依版本而定 | 余额与已确认序号来自节点。仅在 `indexed: true` 时将 `held`、`issued`、`tx_count` 作为对应高度的统计。缺省或为假时标注同步状况待核。 |
+| `/assets/{id}` | 布尔值 | 索引能否提供与这版仓单匹配的路线。对不齐时 `steps` 为空，时间和更新高度可为 0。 |
+| `/blocks/{ref}` | 布尔值 | 该区块是否已有匹配的交易摘要。 |
+
+在 [SDK 示例](./sdk.md#accounts)目录，将以下程序另存为 `snapshots.mjs`，运行 `node snapshots.mjs`。脚本以三笔已确认交易的实际高度为准。每一步都等到上链再发下一笔，所以高度各不相同。
+
+```js
+import { readFile } from "node:fs/promises";
+import { createHttpApi, decodeTx } from "@eondeed/sdk";
+const read = async n => JSON.parse(await readFile(n + ".json", "utf8"));
+const api = createHttpApi(process.env.EONDEED_API ?? "https://api.eondeed.com");
+const network = await read("network");
+const summary = await api.summary();
+if (!network.genesis_hash || summary.chain_id !== network.chain_id ||
+    summary.genesis_hash !== network.genesis_hash) throw new Error("Check network");
+const { pkg } = await read("issue");
+for (const [v, name] of ["issue", "transfer", "redeem"].entries()) {
+  const { raw } = await read(name);
+  const tx = await api.tx(decodeTx(raw).txid);
+  if (tx.status !== "confirmed" || tx.height === undefined) throw new Error("Wait for confirmation");
+  const a = await api.asset(pkg.asset_id, tx.height);
+  if (a.indexed !== true) {
+    console.log(name, "History unavailable", tx.height);
+    continue;
+  }
+  if (a.height !== tx.height || a.updated_height !== tx.height || a.version !== v ||
+      a.steps.length !== v + 1 || a.steps.at(-1)?.txid !== tx.txid ||
+      a.steps.some(s => s.height > tx.height)) throw new Error("Check service version or index");
+  console.log(name, a.height, a.steps.length, a.status);
+}
+```
+
+索引匹配时应看到 `1 active`、`2 active`、`3 redeemed`。缺少匹配历史时，先用 [RPC](./rpc.md#assets) 在同一高度复核，待索引追上再查。仍有后续步骤时，保存原响应、网络和构建信息，暂停使用这份历史。公开代码可在根目录运行 `go test ./internal/scan -run '^(TestAssetAtHeight|TestAssetWhenIndexBehind)$'` 复核。
+
+## 模拟标识 {#simulation}
+
+配置模拟器的服务可返回 `simulation: true`。账户按名单、交易按发送者、仓单按专用发行人标记。仓单详情另可带 `simulation_summary`，包含 `source`、`name`、`spec`、`quantity` 和 `unit`。未导出摘要时只有标记，未启用时两者都可能缺省。应用要允许字段缺失。
+
+摘要由服务在链下读取。标记缺失不能证明真实库存，摘要也不能取代[资料包核验](./audit.md#collect)。
+
 ## 订阅新区块 {#stream}
 
 `GET /stream` 无参数，响应类型为 `text/event-stream`。SDK 的 `api.subscribe(handlers)` 依赖 `EventSource`，返回取消订阅函数。保存为 `events.mjs`，在支持该实验选项的 Node.js 22 中执行 `node --experimental-eventsource events.mjs`。
@@ -132,6 +179,8 @@ setTimeout(stop, 30_000);
 | `reset` | 原始事件包含 `chain_id` 和 `epoch`。SDK 调用 `onReset()`，应清空旧游标并重新获取数据。 |
 
 服务端每 15 秒发送一次心跳注释。连接错误会触发 `onStatus(false)`。事件可能遗漏，重连后按索引高度补查。
+
+例如本地最后处理的是高度 100，重连后 `indexed` 为 103。先核对网络身份和 100 的区块 ID，再按升序获取 101、102、103，按区块 ID 去重。每处理完一块再记录进度。若收到 `reset`、原区块 ID 变化或索引倒退，暂停消费，清空旧游标并按[重置检查](./recovery.md#reset)选择恢复起点。
 
 ## 错误处理 {#errors}
 

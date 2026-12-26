@@ -71,6 +71,26 @@ Save `pkg` before sending an issuance transaction. The chain records a commitmen
 
 ## Can an RPC address sync a node or give it voting power? {#nodes}
 
-RPC supports queries and transaction submission. A follower also needs a matching genesis file, trusted network parameters and a reachable P2P peer to sync blocks. The hosted testnet has no published P2P entry point. Its validator set is fixed at genesis. Running a follower grants no voting power.
+RPC supports queries and transaction submission. A follower also needs a matching genesis file, trusted network parameters and a reachable P2P peer to sync blocks. This guide has no verified P2P entry point for the hosted testnet. Its validator set is fixed at genesis. Running a follower grants no voting power.
 
 Follow the [node guide](./nodes.md) to run an independent local test chain, compare block IDs between a validator and a follower, and check that the follower catches up after a restart.
+
+## Can I sign again after a version or holder conflict? {#version}
+
+Check the original transaction ID, then read the current holder, status and version using [`asset_get` and `asset_history`](./rpc.md#assets). If the original action confirmed, record the result and stop. If a different transaction advanced the version, the old authorization applied only to its original version. Have the current holder review the intended action before proceeding. Avoid automatic increments or another payment.
+
+## What if redemption confirmed but dispatch failed? {#redemption}
+
+Match `redeemed` with the transaction ID and height. Retain the asset ID, pickup request and dispatch log. The last holder remains visible by design. The receipt cannot be redeemed or transferred again. Pause further release and reissuance while the warehouse lead follows the [exception checklist](./institutions.md#exceptions).
+
+## Why did my balance update before counts or receipt history? {#index}
+
+Compare `summary.height`, `summary.indexed` and confirmation height, then inspect the detail record’s `indexed`. Balance comes from the node. Counts and receipt steps depend on the query index. Pause aggregation when the index lags or disagrees with the node. Check the original transaction and [compare equal heights](./http.md#snapshots) after sync. Stop reconciliation on a block ID conflict.
+
+## Can a transaction ID restore keys or original files? {#loss}
+
+Identify the lost item. An account requires the encrypted key file and passphrase. Without either, access may be lost. Version 1 has no on-chain key rotation. Check backups or other authorized readers for the package. Plaintext and salt can verify the commitment. Attachments require their own originals. If all copies and salt are lost, a commitment cannot reconstruct the document. Reject unverified replacements and review [verification failures](./audit.md#failures).
+
+## Can I reuse a directory when old transactions disappear? {#reset}
+
+Read `chain_status`, the genesis hash and the block ID at the old confirmation height. If only the index was rebuilt, let it catch up and verify the original ID. If genesis or checkpoints differ, or identity is uncertain, isolate the old directory and pause resubmission. Preserve old proofs, headers and trusted roots. Follow the [reset procedure](./recovery.md#reset).

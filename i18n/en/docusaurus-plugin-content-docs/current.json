@@ -4,5 +4,11 @@
   },
   "sidebar.docs.category.接口参考": {
     "message": "API reference"
+  },
+  "sidebar.docs.category.机构与审计": {
+    "message": "Institutions and audit"
+  },
+  "sidebar.docs.category.节点与运维": {
+    "message": "Node operations"
   }
 }

@@ -28,8 +28,21 @@ description: 按任务选择钱包、区块浏览器、SDK 或节点，了解各
 | 链与后端 `eondeed` | 包含节点 `rwad`、命令行钱包 `rwa`、查询服务 `rwascan`、领币服务 `rwafaucet` 和压测工具 `rwabench` | [链源码](https://github.com/eondeed/eondeed) |
 | 开发者文档 `docs` | 维护中英文教程、接口说明和类型参考 | [文档源码](https://github.com/eondeed/docs) |
 
+## 核对规则和工具版本 {#versions}
+
+| 谁在核对 | 首选依据 | 需要记录的版本 |
+|---|---|---|
+| 节点开发者 | [中文协议规格 v1.1](https://github.com/eondeed/eondeed/blob/9a7ff1b/docs/02-%E5%8D%8F%E8%AE%AE%E8%A7%84%E6%A0%BC-v1.1.md)、[节点源码](https://github.com/eondeed/eondeed/tree/9a7ff1b)和对应测试 | 源码提交、创世参数和实际运行版本。 |
+| 应用开发者 | SDK 包的公开声明决定[类型参考](./reference.md)。[查询服务](./http.md)和[节点 RPC](./rpc.md)分别定义原始响应。 | 本站按 `@eondeed/sdk@0.1.1` 生成。另记实际网关和服务构建，核对可选字段。 |
+| 钱包用户 | [桌面钱包和 CLI](./wallet-cli.md)分别管理本地账户、回执和资料。 | 记录安装包版本和 CLI 对应源码，独立备份。 |
+| 机构和审计方 | [机构对账](./institutions.md)对应业务单据，[历史审计](./audit.md)对应授权与状态证明。 | 记录网络、截止高度、可信根来源、核验工具和日期。 |
+
+遇到差异时，先按[版本和网络](./networks.md#versions)定位。接口字段由相应服务维护，SDK 对外签名由 SDK 包维护，教程与翻译由文档仓维护。反馈时提供脱敏后的请求、响应、版本和最短复现步骤。
+
 ## 如何理解模拟测试记录 {#simulation}
 
 在[仓单列表](https://explorer.eondeed.com/assets)中打开一张带“模拟测试”标记的仓单，按时间查看签发、转让和核销交易。每一笔都有测试网交易 ID 和所在区块。模拟器使用虚构货物资料，浏览器展示的摘要保存在链下。
 
 核对持有人或核销状态时，查看链上记录。要核对原始资料和附件，还需要获得授权的[加密资料包](./receipts.md)。只看模拟摘要无法验证原文。
+
+[HTTP 模拟标识](./http.md#simulation)可随服务端名单变化。标记、摘要和链上承诺的来源不同。未显示标记的测试仓单同样不能用来证明实物存在。

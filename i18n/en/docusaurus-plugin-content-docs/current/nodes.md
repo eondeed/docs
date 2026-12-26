@@ -8,6 +8,8 @@ Build an isolated test chain on one machine. Start a validator to produce blocks
 
 To connect an application to the public testnet, see the [quickstart](./quickstart.md). If an operator has already supplied connection details, see [Join an existing network](#existing-network).
 
+This guide follows [public source 9a7ff1b](https://github.com/eondeed/eondeed/tree/9a7ff1b). The shallow clone below gets the current default branch. Record the actual commit and verify the toolchain in `go.mod` and the `rwad` flags. Check the hosted build separately.
+
 ## Prepare the environment {#prerequisites}
 
 Use macOS or Linux with Bash, Git, Go 1.27.5, curl and jq. This exercise builds the node `rwad` and the command-line wallet `rwa` from the [public EonDeed source](https://github.com/eondeed/eondeed). You need three free TCP ports.
@@ -26,6 +28,7 @@ umask 077
 LAB=$(mktemp -d "${TMPDIR:-/tmp}/eondeed.XXXXXXXX")
 printf 'Lab: %s\n' "$LAB"
 git clone --depth 1 https://github.com/eondeed/eondeed.git "$LAB/src"
+git -C "$LAB/src" rev-parse HEAD
 (cd "$LAB/src" && go build -mod=readonly -o "$LAB/bin/" ./cmd/rwad ./cmd/rwa)
 export PATH="$LAB/bin:$PATH"
 export RWA_HOME="$LAB/wallet"
@@ -90,6 +93,8 @@ PEER="/ip4/127.0.0.1/tcp/28656/p2p/$VID"
 ```
 
 With one validator, block production stops whenever that validator goes offline. To create a new network with more validators, pass separate operator addresses as a comma-separated list to `--operators`. Assign distinct ports to nodes on the same host. A block needs more than two thirds of the voting power to be confirmed.
+
+The operator account receives rewards. `validator_key.json` signs consensus messages and the genesis validator set assigns voting power. `node_key.json` identifies a network peer. A new P2P identity confers no votes. To monitor local nodes, add a query service or explore a four-node failure scenario, follow the [operations guide](./operations.md#local) before cleanup.
 
 ## Run a follower {#follower}
 
@@ -184,15 +189,19 @@ trap - EXIT
 printf 'Lab: %s\n' "$LAB"
 ```
 
+After shutdown, retain the lab directory and session for the [genesis replay check](./recovery.md#replay). Set `LAB`, `FOLLOWER` and `PATH` again if you open a new session.
+
 ## Join an existing network {#existing-network}
 
-The public testnet has no published P2P entry point. Before joining another network, confirm access with its operator. Obtain a compatible node version, a trusted `genesis.json`, the chain ID, the genesis hash and a reachable peer address ending in `/p2p/PEER_ID`. You also need a trusted RPC endpoint for comparison.
+This guide has no verified public P2P endpoint for the hosted testnet. Before joining another network, confirm access with its operator. Obtain a compatible node version, a trusted `genesis.json`, the chain ID, the genesis hash and a reachable peer address ending in `/p2p/PEER_ID`. You also need a trusted RPC endpoint for comparison.
 
 1. Use compatible `rwad` and `rwa` binaries. Set up an isolated directory as in [Prepare the environment](#prerequisites). Skip starting a local validator. Keep the height helpers and the exit handler.
 2. Place the operator’s genesis file in an empty follower directory. Prepare a new local identity as in [Run a follower](#follower). If using a temporary `testnet` to generate that identity, first run the command that sets `OP`.
 3. Set `PEER` to the supplied P2P address and `V` to the reference RPC endpoint. Keep `F` pointed at your local node. Start the follower and compare its chain ID, genesis hash and confirmed blocks with the operator’s published values. Increase the wait time if the network has a long history to sync.
 
 An RPC endpoint supports SDK queries and transaction submission. A follower also needs P2P to sync blocks. The validator set is fixed at genesis, so a follower gains no voting power.
+
+Older nodes can omit the genesis hash in `chain_params`. The `chain_info` check above then fails. Use `chain_status` as described in [network checks](./networks.md#identity) to verify both endpoints before proceeding.
 
 ## Troubleshooting {#troubleshooting}
 
